@@ -1,0 +1,56 @@
+# Use root/example as user/password credentials
+
+services:
+
+  db:
+    image: mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - ./create_db.sql:/docker-entrypoint-initdb.d/create_db.sql:ro
+    # (this is just an example, not intended to be a production configuration)
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    restart: always
+    ports:
+      - "8080:80"
+    environment:
+      PMA_HOST: db
+      MYSQL_ROOT_PASSWORD: root
+    depends_on:
+      - db
+
+  redis:
+    image: redis:latest
+    restart: always
+    ports:
+      - "6379:6379"
+    # redis is for sessions as requested
+
+  redis-insight:
+    image: redis/redisinsight:latest
+    restart: always
+    ports:
+      - "5540:5540"
+    depends_on:
+      - redis
+
+  app:
+    container_name: webapp
+    build: ./EtuServices
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASS: root
+      DB_NAME: etuservices
+      REDIS_HOST: redis
+
+      SESSION_SECRET: secret_key
+    depends_on:
+      - db
+      - redis
